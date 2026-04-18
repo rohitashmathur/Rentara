@@ -1,0 +1,1747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rentara — Rental Reputation Engine</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #F7F4EF;
+    --ink: #1A1814;
+    --ink-soft: #3D3A35;
+    --ink-muted: #8A8680;
+    --border: #E2DDD6;
+    --border-dark: #C8C2B8;
+    --teal: #0D6E5A;
+    --teal-light: #E6F5F1;
+    --teal-mid: #1D9E75;
+    --amber: #B85C1A;
+    --amber-light: #FDF1E7;
+    --red: #C0392B;
+    --red-light: #FDEDEB;
+    --blue: #1A4F8A;
+    --blue-light: #EAF0F9;
+    --purple: #5B3FA0;
+    --purple-light: #F0EBFA;
+    --green: #2D7A3A;
+    --green-light: #EBF5ED;
+    --card-bg: #FFFFFF;
+    --shadow: 0 1px 4px rgba(26,24,20,0.06), 0 4px 20px rgba(26,24,20,0.04);
+    --shadow-lg: 0 4px 12px rgba(26,24,20,0.08), 0 12px 40px rgba(26,24,20,0.06);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--cream);
+    color: var(--ink);
+    min-height: 100vh;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--ink);
+    color: var(--cream);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 60px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    letter-spacing: -0.3px;
+    color: var(--cream);
+  }
+  .logo span { color: var(--teal-mid); }
+  .header-tag {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* MAIN NAV */
+  .main-nav {
+    background: var(--card-bg);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 0;
+    padding: 0 2rem;
+    position: sticky;
+    top: 60px;
+    z-index: 99;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .main-nav::-webkit-scrollbar { display: none; }
+  .nav-item {
+    padding: 0 20px;
+    height: 50px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    transition: all 0.2s;
+    user-select: none;
+  }
+  .nav-item:hover { color: var(--ink); }
+  .nav-item.active { color: var(--ink); border-bottom-color: var(--teal-mid); }
+  .nav-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* LAYOUT */
+  .container { max-width: 900px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+  /* PAGES */
+  .page { display: none; }
+  .page.active { display: block; animation: fadeUp 0.3s ease; }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* HOME PAGE */
+  .home-hero {
+    background: var(--ink);
+    border-radius: 16px;
+    padding: 3rem;
+    margin-bottom: 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .home-hero::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 280px; height: 280px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(29,158,117,0.15) 0%, transparent 70%);
+  }
+  .home-hero-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--teal-mid);
+    margin-bottom: 1rem;
+  }
+  .home-hero h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 42px;
+    line-height: 1.15;
+    color: var(--cream);
+    margin-bottom: 1rem;
+  }
+  .home-hero h1 em { font-style: italic; color: var(--teal-mid); }
+  .home-hero p {
+    font-size: 15px;
+    color: rgba(247,244,239,0.65);
+    line-height: 1.7;
+    max-width: 520px;
+    margin-bottom: 2rem;
+  }
+  .hero-btns { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn-hero {
+    padding: 12px 24px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .btn-hero-primary {
+    background: var(--teal-mid);
+    color: white;
+  }
+  .btn-hero-primary:hover { background: #169462; transform: translateY(-1px); }
+  .btn-hero-secondary {
+    background: rgba(247,244,239,0.1);
+    color: var(--cream);
+    border: 1px solid rgba(247,244,239,0.2);
+  }
+  .btn-hero-secondary:hover { background: rgba(247,244,239,0.15); }
+
+  .home-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem; }
+  .role-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.75rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .role-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 3px;
+    transform: scaleX(0);
+    transition: transform 0.2s;
+    transform-origin: left;
+  }
+  .role-card.tenant::after { background: var(--teal-mid); }
+  .role-card.landlord::after { background: var(--blue); }
+  .role-card:hover { border-color: var(--border-dark); box-shadow: var(--shadow); transform: translateY(-2px); }
+  .role-card:hover::after { transform: scaleX(1); }
+  .role-icon {
+    width: 44px; height: 44px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    margin-bottom: 1rem;
+  }
+  .role-card h3 {
+    font-size: 17px; font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .role-card p { font-size: 13px; color: var(--ink-muted); line-height: 1.5; }
+  .role-card .arrow {
+    position: absolute; top: 1.5rem; right: 1.5rem;
+    font-size: 18px; color: var(--border-dark);
+    transition: all 0.2s;
+  }
+  .role-card:hover .arrow { color: var(--ink-muted); transform: translateX(3px); }
+
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+  .stat-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem;
+    text-align: center;
+  }
+  .stat-num {
+    font-family: 'DM Serif Display', serif;
+    font-size: 28px;
+    color: var(--ink);
+    margin-bottom: 4px;
+  }
+  .stat-label { font-size: 12px; color: var(--ink-muted); }
+
+  /* CARDS */
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+  }
+  .card-title {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    margin-bottom: 1.25rem;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* SCORE HEADER */
+  .score-header {
+    background: var(--ink);
+    border-radius: 12px;
+    padding: 1.5rem 2rem;
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+  }
+  .score-ring-wrap { position: relative; flex-shrink: 0; }
+  .score-ring {
+    width: 90px; height: 90px;
+    border-radius: 50%;
+    border: 3px solid rgba(255,255,255,0.1);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    position: relative;
+  }
+  .score-ring-num {
+    font-family: 'DM Serif Display', serif;
+    font-size: 30px;
+    color: var(--cream);
+    line-height: 1;
+  }
+  .score-ring-of { font-size: 11px; color: rgba(255,255,255,0.4); }
+  .score-info { flex: 1; min-width: 200px; }
+  .score-tier-label {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    color: var(--cream);
+    margin-bottom: 4px;
+  }
+  .score-desc { font-size: 13px; color: rgba(247,244,239,0.55); line-height: 1.5; }
+  .score-meta-row { display: flex; gap: 1.5rem; margin-top: 0.75rem; flex-wrap: wrap; }
+  .score-meta-item { text-align: center; }
+  .score-meta-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--cream);
+  }
+  .score-meta-label { font-size: 10px; color: rgba(255,255,255,0.4); text-transform: uppercase; letter-spacing: 0.06em; }
+
+  /* STEP TABS */
+  .step-tabs {
+    display: flex; gap: 6px;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+  }
+  .step-tab {
+    padding: 7px 16px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--card-bg);
+    color: var(--ink-muted);
+    transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .step-tab:hover { border-color: var(--border-dark); color: var(--ink); }
+  .step-tab.active {
+    background: var(--ink); color: var(--cream);
+    border-color: var(--ink);
+  }
+  .step-tab.done {
+    background: var(--green-light); color: var(--green);
+    border-color: rgba(45,122,58,0.25);
+  }
+  .step-tab .check { font-size: 11px; }
+
+  /* STEP CONTENT */
+  .step-content { display: none; }
+  .step-content.active { display: block; animation: fadeUp 0.25s ease; }
+
+  /* SLIDERS */
+  .factor-block { margin-bottom: 1.5rem; }
+  .factor-block:last-child { margin-bottom: 0; }
+  .factor-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 4px;
+  }
+  .factor-name { font-size: 14px; font-weight: 500; }
+  .factor-right { display: flex; align-items: center; gap: 10px; }
+  .factor-weight {
+    font-size: 11px;
+    color: var(--ink-muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .factor-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    font-weight: 500;
+    min-width: 16px;
+    text-align: right;
+  }
+  .factor-desc { font-size: 12px; color: var(--ink-muted); margin-bottom: 8px; line-height: 1.5; }
+  .bar-track {
+    width: 100%; height: 5px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-bottom: 6px;
+  }
+  .bar-fill { height: 100%; border-radius: 3px; transition: width 0.3s ease; }
+
+  input[type=range] {
+    width: 100%;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--border);
+    outline: none;
+    cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--ink);
+    border: 3px solid var(--cream);
+    box-shadow: 0 0 0 1px var(--border-dark);
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+  input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+  input[type=range]::-moz-range-thumb {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--ink);
+    border: 3px solid var(--cream);
+    box-shadow: 0 0 0 1px var(--border-dark);
+    cursor: pointer;
+  }
+  .slider-label {
+    font-size: 11px;
+    color: var(--ink-muted);
+    font-style: italic;
+    text-align: right;
+    min-height: 16px;
+  }
+
+  /* BOTTOM NAV */
+  .step-nav-btns {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--border);
+  }
+  .btn {
+    padding: 10px 22px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif;
+    border: 1px solid var(--border);
+    background: var(--card-bg);
+    color: var(--ink);
+  }
+  .btn:hover { border-color: var(--border-dark); background: var(--cream); }
+  .btn-primary {
+    background: var(--ink); color: var(--cream);
+    border-color: var(--ink);
+  }
+  .btn-primary:hover { background: var(--ink-soft); }
+  .btn-teal {
+    background: var(--teal-mid); color: white;
+    border-color: var(--teal-mid);
+  }
+  .btn-teal:hover { background: var(--teal); }
+
+  /* SELF ASSESSMENT */
+  .self-section {
+    border: 1px solid rgba(91,63,160,0.25);
+    border-radius: 12px;
+    padding: 1.25rem;
+    background: var(--purple-light);
+    margin-bottom: 1rem;
+  }
+  .self-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--purple);
+    margin-bottom: 4px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .self-note { font-size: 12px; color: var(--ink-muted); margin-bottom: 1rem; line-height: 1.5; }
+
+  /* GAP BOX */
+  .gap-box {
+    background: var(--cream);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem;
+    margin-top: 1rem;
+  }
+  .gap-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 0;
+    font-size: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .gap-row:last-child { border-bottom: none; }
+  .gap-label { color: var(--ink-muted); }
+
+  /* BADGES */
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .badge-green { background: var(--green-light); color: var(--green); }
+  .badge-amber { background: var(--amber-light); color: var(--amber); }
+  .badge-red { background: var(--red-light); color: var(--red); }
+  .badge-blue { background: var(--blue-light); color: var(--blue); }
+  .badge-purple { background: var(--purple-light); color: var(--purple); }
+  .badge-teal { background: var(--teal-light); color: var(--teal); }
+  .badge-gray { background: var(--border); color: var(--ink-muted); }
+
+  /* MINDFULNESS PAGE */
+  .mindful-block {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+    border-left: 4px solid transparent;
+  }
+  .mindful-block.green { border-left-color: var(--teal-mid); }
+  .mindful-block.amber { border-left-color: var(--amber); }
+  .mindful-block.purple { border-left-color: var(--purple); }
+  .mindful-block.blue { border-left-color: var(--blue); }
+  .mindful-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 10px;
+    gap: 1rem;
+  }
+  .mindful-title { font-size: 15px; font-weight: 600; }
+  .mindful-body { font-size: 13px; color: var(--ink-muted); line-height: 1.7; }
+  .example-row {
+    display: flex; gap: 8px; flex-wrap: wrap;
+    margin-top: 12px;
+    padding: 12px;
+    background: var(--cream);
+    border-radius: 8px;
+  }
+
+  /* BREAKDOWN TABLE */
+  .breakdown-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .breakdown-table th {
+    text-align: left;
+    padding: 8px 12px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    border-bottom: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .breakdown-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  .breakdown-table tr:last-child td { border-bottom: none; }
+  .breakdown-table td:nth-child(2) {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 500;
+    font-size: 12px;
+  }
+
+  /* RULES PAGE */
+  .rules-section { margin-bottom: 1.5rem; }
+  .rules-section-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 20px;
+    margin-bottom: 1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .rule-row {
+    display: flex;
+    gap: 14px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+    align-items: flex-start;
+  }
+  .rule-row:last-child { border-bottom: none; }
+  .rule-num {
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: 'JetBrains Mono', monospace;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .rule-num.neutral { background: var(--blue-light); color: var(--blue); }
+  .rule-num.purple { background: var(--purple-light); color: var(--purple); }
+  .rule-text-title { font-size: 14px; font-weight: 600; margin-bottom: 3px; }
+  .rule-text-desc { font-size: 13px; color: var(--ink-muted); line-height: 1.6; }
+
+  .modifier-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .modifier-row:last-child { border-bottom: none; }
+  .mod-icon {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .mod-boost { background: var(--green-light); color: var(--green); }
+  .mod-dock { background: var(--red-light); color: var(--red); }
+  .mod-purple { background: var(--purple-light); color: var(--purple); }
+
+  .decay-strip {
+    display: flex; gap: 8px;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+  }
+  .decay-item {
+    flex: 1;
+    min-width: 120px;
+    padding: 1rem;
+    border-radius: 10px;
+    text-align: center;
+    border: 1px solid var(--border);
+  }
+  .decay-period { font-size: 12px; color: var(--ink-muted); margin-bottom: 6px; }
+  .decay-weight {
+    font-family: 'DM Serif Display', serif;
+    font-size: 24px;
+    margin-bottom: 4px;
+  }
+  .decay-desc { font-size: 11px; color: var(--ink-muted); }
+
+  .tier-strips { display: flex; flex-direction: column; gap: 6px; }
+  .tier-strip {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+  }
+  .tier-range {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+    min-width: 60px;
+  }
+  .tier-name { font-weight: 600; flex: 1; }
+  .tier-desc { font-size: 12px; color: var(--ink-muted); }
+
+  /* CONFIDENCE */
+  .lease-slider-wrap { margin-bottom: 1.25rem; }
+  .lease-slider-top {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-size: 13px;
+  }
+  .conf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .conf-item {
+    background: var(--cream);
+    border-radius: 8px;
+    padding: 12px;
+    border: 1px solid var(--border);
+  }
+  .conf-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 22px; font-weight: 500;
+    margin-bottom: 2px;
+  }
+  .conf-label { font-size: 11px; color: var(--ink-muted); }
+
+  /* PROVISIONAL NOTE */
+  .prov-note {
+    background: var(--amber-light);
+    border: 1px solid rgba(184,92,26,0.2);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 12px;
+    color: var(--amber);
+    margin-bottom: 1.25rem;
+    display: flex; align-items: flex-start; gap: 8px;
+  }
+
+  /* RESULT PAGE */
+  .result-hero {
+    background: var(--ink);
+    border-radius: 16px;
+    padding: 3rem 2.5rem;
+    text-align: center;
+    margin-bottom: 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .result-hero::before {
+    content: '';
+    position: absolute;
+    top: -80px; left: 50%;
+    transform: translateX(-50%);
+    width: 300px; height: 300px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(29,158,117,0.12) 0%, transparent 70%);
+  }
+  .result-score-big {
+    font-family: 'DM Serif Display', serif;
+    font-size: 80px;
+    color: var(--cream);
+    line-height: 1;
+    margin-bottom: 8px;
+    position: relative;
+  }
+  .result-of { font-size: 18px; color: rgba(255,255,255,0.35); }
+  .result-tier {
+    font-family: 'DM Serif Display', serif;
+    font-size: 26px;
+    margin-bottom: 6px;
+    position: relative;
+  }
+  .result-tagline { font-size: 14px; color: rgba(255,255,255,0.5); position: relative; }
+  .result-breakdown { display: grid; grid-template-columns: repeat(3,1fr); gap: 1rem; margin-bottom: 1.5rem; }
+  .result-box {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem;
+    text-align: center;
+  }
+  .result-box-num {
+    font-family: 'DM Serif Display', serif;
+    font-size: 32px;
+    margin-bottom: 4px;
+  }
+  .result-box-label { font-size: 12px; color: var(--ink-muted); }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .home-hero { padding: 2rem 1.5rem; }
+    .home-hero h1 { font-size: 30px; }
+    .home-grid { grid-template-columns: 1fr; }
+    .stats-row { grid-template-columns: 1fr 1fr; }
+    .score-header { padding: 1.25rem; }
+    .result-breakdown { grid-template-columns: 1fr; }
+    .decay-strip { flex-direction: column; }
+    .result-score-big { font-size: 60px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">Rent<span>ara</span></div>
+  <div class="header-tag">Reputation Engine v2</div>
+</div>
+
+<nav class="main-nav">
+  <div class="nav-item active" onclick="showPage('home',this)">
+    <div class="nav-dot" style="background:#1D9E75"></div> Home
+  </div>
+  <div class="nav-item" onclick="showPage('tenant',this)">
+    <div class="nav-dot" style="background:#1D9E75"></div> Tenant Score
+  </div>
+  <div class="nav-item" onclick="showPage('landlord',this)">
+    <div class="nav-dot" style="background:#1A4F8A"></div> Landlord Score
+  </div>
+  <div class="nav-item" onclick="showPage('mindfulness',this)">
+    <div class="nav-dot" style="background:#5B3FA0"></div> Mindfulness Layer
+  </div>
+  <div class="nav-item" onclick="showPage('rules',this)">
+    <div class="nav-dot" style="background:#B85C1A"></div> System Rules
+  </div>
+</nav>
+
+<div class="container">
+
+  <!-- ============ HOME ============ -->
+  <div id="page-home" class="page active">
+    <div class="home-hero">
+      <div class="home-hero-label">Rentara — Reputation Engine</div>
+      <h1>Trust that<br><em>travels</em> with you.</h1>
+      <p>India's first two-sided rental reputation system. Every landlord and tenant builds a verified score that follows them across every lease — making renting safer, fairer, and more transparent.</p>
+      <div class="hero-btns">
+        <button class="btn-hero btn-hero-primary" onclick="showPage('tenant', document.querySelectorAll('.nav-item')[1])">Score as Tenant</button>
+        <button class="btn-hero btn-hero-secondary" onclick="showPage('landlord', document.querySelectorAll('.nav-item')[2])">Score as Landlord</button>
+      </div>
+    </div>
+
+    <div class="home-grid">
+      <div class="role-card tenant" onclick="showPage('tenant', document.querySelectorAll('.nav-item')[1])">
+        <div class="arrow">→</div>
+        <div class="role-icon" style="background:var(--teal-light)">🏠</div>
+        <h3>I am a Tenant</h3>
+        <p>Calculate your rental reputation across payment reliability, property care, and self-assessed mindfulness.</p>
+      </div>
+      <div class="role-card landlord" onclick="showPage('landlord', document.querySelectorAll('.nav-item')[2])">
+        <div class="arrow">→</div>
+        <div class="role-icon" style="background:var(--blue-light)">🔑</div>
+        <h3>I am a Landlord</h3>
+        <p>Calculate your landlord credibility across maintenance responsiveness, deposit fairness, and tenant conduct.</p>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-num" style="color:var(--teal)">45%</div>
+        <div class="stat-label">Objective data weight</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" style="color:var(--blue)">45%</div>
+        <div class="stat-label">Peer review weight</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" style="color:var(--purple)">+10</div>
+        <div class="stat-label">Max mindfulness bonus</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" style="color:var(--amber)">25%</div>
+        <div class="stat-label">Weight after 3 yrs</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ TENANT ============ -->
+  <div id="page-tenant" class="page">
+    <div class="score-header" id="t-score-header">
+      <div class="score-ring" id="t-ring">
+        <div class="score-ring-num" id="t-score-num">--</div>
+        <div class="score-ring-of">/ 100</div>
+      </div>
+      <div class="score-info">
+        <div class="score-tier-label" id="t-tier-label">Set leases to begin</div>
+        <div class="score-desc" id="t-score-desc">Score unlocks after first rent payment. Complete all steps and set completed leases.</div>
+        <div class="score-meta-row">
+          <div class="score-meta-item">
+            <div class="score-meta-num" id="t-meta-base">--</div>
+            <div class="score-meta-label">Base</div>
+          </div>
+          <div class="score-meta-item">
+            <div class="score-meta-num" id="t-meta-bonus">+0</div>
+            <div class="score-meta-label">Mindfulness</div>
+          </div>
+          <div class="score-meta-item">
+            <div class="score-meta-num" id="t-meta-final">--</div>
+            <div class="score-meta-label">Final</div>
+          </div>
+          <div class="score-meta-item">
+            <div class="score-meta-num"><span id="t-meta-badge" style="font-size:13px"></span></div>
+            <div class="score-meta-label">Badge</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-tabs">
+      <div class="step-tab active" id="t-tab-0" onclick="setTStep(0)">1 — Objective</div>
+      <div class="step-tab" id="t-tab-1" onclick="setTStep(1)">2 — Peer Review</div>
+      <div class="step-tab" id="t-tab-2" onclick="setTStep(2)">3 — Self-Assessment</div>
+      <div class="step-tab" id="t-tab-3" onclick="setTStep(3)">4 — Confidence</div>
+      <div class="step-tab" id="t-tab-4" onclick="setTStep(4)">5 — Results</div>
+    </div>
+
+    <!-- Step 0: Objective -->
+    <div class="step-content active" id="t-step-0">
+      <div class="card">
+        <div class="card-title">Objective Factors — 45% of Score</div>
+        <div class="prov-note">⚡ A provisional score appears after first rent payment. Full score unlocks after lease completion.</div>
+
+        <div class="factor-block">
+          <div class="factor-top">
+            <div class="factor-name">Payment punctuality</div>
+            <div class="factor-right">
+              <span class="factor-weight">18%</span>
+              <span class="factor-val" id="tv0">5</span>
+            </div>
+          </div>
+          <div class="factor-desc">Percentage of rent payments made on or before due date across lease period.</div>
+          <div class="bar-track"><div class="bar-fill" id="tb0" style="width:100%;background:var(--teal-mid)"></div></div>
+          <input type="range" min="1" max="5" step="1" value="5" oninput="updateT(0,this.value)">
+          <div class="slider-label" id="tl0">On time always</div>
+        </div>
+
+        <div class="factor-block">
+          <div class="factor-top">
+            <div class="factor-name">Lease completion</div>
+            <div class="factor-right">
+              <span class="factor-weight">15%</span>
+              <span class="factor-val" id="tv1">5</span>
+            </div>
+          </div>
+          <div class="factor-desc">How many leases were completed in full without early exit or disputes.</div>
+          <div class="bar-track"><div class="bar-fill" id="tb1" style="width:100%;background:var(--teal-mid)"></div></div>
+          <input type="range" min="1" max="5" step="1" value="5" oninput="updateT(1,this.value)">
+          <div class="slider-label" id="tl1">All completed</div>
+        </div>
+
+        <div class="factor-block">
+          <div class="factor-top">
+            <div class="factor-name">Maintenance request frequency</div>
+            <div class="factor-right">
+              <span class="factor-weight">12%</span>
+              <span class="factor-val" id="tv2">5</span>
+            </div>
+          </div>
+          <div class="factor-desc">Reasonableness of requests raised — fewer frivolous complaints, higher score.</div>
+          <div class="bar-track"><div class="bar-fill" id="tb2" style="width:100%;background:var(--teal-mid)"></div></div>
+          <input type="range" min="1" max="5" step="1" value="5" oninput="updateT(2,this.value)">
+          <div class="slider-label" id="tl2">Very few</div>
+        </div>
+      </div>
+      <div class="step-nav-btns">
+        <div></div>
+        <button class="btn btn-primary" onclick="setTStep(1)">Next — Peer Review →</button>
+      </div>
+    </div>
+
+    <!-- Step 1: Peer Review -->
+    <div class="step-content" id="t-step-1">
+      <div class="card">
+        <div class="card-title">Peer Review — Landlord Ratings — 45% of Score</div>
+
+        <div class="factor-block">
+          <div class="factor-top">
+            <div class="factor-name">Property care</div>
+            <div class="factor-right">
+              <span class="factor-weight">18%</span>
+              <span class="factor-val" id="tv3">5</span>
+            </div>
+          </div>
+          <div class="factor-desc">How well the tenant maintained the property during tenancy — as rated by landlord.</div>
+          <div class="bar-track"><div class="bar-fill" id="tb3" style="width:100%;background:var(--blue)"></div></div>
+          <input type="range" min="1" max="5" step="1" value="5" oninput="updateT(3,this.value)">
+          <div class="slider-label" id="tl3">Excellent care</div>
+        </div>
+
+        <div class="factor-block">
+          <div class="factor-top">
+            <div class="factor-name">Communication quality</div>
+            <div class="factor-right">
+              <span class="factor-weight">15%</span>
+              <span class="factor-val" id="tv4">5</span>
+            </div>
+          </div>
+          <div class="factor-desc">Responsiveness, clarity, and respectfulness in all landlord interactions.</div>
+          <div class="bar-track"><div class="bar-fill" id="tb4" style="width:100%;background:var(--blue)"></div></div>
+          <input type="range" min="1" max="5" step="1" value="5" oninput="updateT(4,this.value)">
+          <div class="slider-label" id="tl4">Very responsive</div>
+        </div>
+
+        <div class="factor-block">
+          <div class="factor-top">
+            <div class="factor-name">Dispute history</div>
+            <div class="factor-right">
+              <span class="factor-weight">12%</span>
+              <span class="factor-val" id="tv5">5</span>
+            </div>
+          </div>
+          <div class="factor-desc">Number and severity of disputes raised during or after tenancy.</div>
+          <div class="bar-track"><div class="bar-fill" id="tb5" style="width:100%;background:var(--blue)"></div></div>
+          <input type="range" min="1" max="5" step="1" value="5" oninput="updateT(5,this.value)">
+          <div class="slider-label" id="tl5">No disputes</div>
+        </div>
+      </div>
+      <div class="step-nav-btns">
+        <button class="btn" onclick="setTStep(0)">← Back</button>
+        <button class="btn btn-primary" onclick="setTStep(2)">Next — Self-Assessment →</button>
+      </div>
+    </div>
+
+    <!-- Step 2: Self Assessment -->
+    <div class="step-content" id="t-step-2">
+      <div class="self-section">
+        <div class="self-label">Mindfulness — Self-Assessment</div>
+        <div class="self-note">Rate yourself honestly. This does not directly add to your score — it calibrates accuracy. Matching your landlord's rating earns a bonus. Persistent over-rating triggers a −3 penalty. Completing this step earns a <strong>Self-Aware</strong> badge.</div>
+
+        <div class="factor-block">
+          <div class="factor-top">
+            <div class="factor-name">My property care (self-rated)</div>
+            <div class="factor-right"><span class="factor-val" id="ts0" style="color:var(--purple)">5</span></div>
+          </div>
+          <div class="bar-track"><div class="bar-fill" id="tsb0" style="width:100%;background:var(--purple)"></div></div>
+          <input type="range" min="1" max="5" step="1" value="5" oninput="updateTSelf(0,this.value)">
+          <div class="slider-label" id="tsl0">Excellent care</div>
+        </div>
+
+        <div class="factor-block">
+          <div class="factor-top">
+            <div class="factor-name">My communication (self-rated)</div>
+            <div class="factor-right"><span class="factor-val" id="ts1" style="color:var(--purple)">5</span></div>
+          </div>
+          <div class="bar-track"><div class="bar-fill" id="tsb1" style="width:100%;background:var(--purple)"></div></div>
+          <input type="range" min="1" max="5" step="1" value="5" oninput="updateTSelf(1,this.value)">
+          <div class="slider-label" id="tsl1">Very responsive</div>
+        </div>
+
+        <div class="factor-block">
+          <div class="factor-top">
+            <div class="factor-name">My payment discipline (self-rated)</div>
+            <div class="factor-right"><span class="factor-val" id="ts2" style="color:var(--purple)">5</span></div>
+          </div>
+          <div class="bar-track"><div class="bar-fill" id="tsb2" style="width:100%;background:var(--purple)"></div></div>
+          <input type="range" min="1" max="5" step="1" value="5" oninput="updateTSelf(2,this.value)">
+          <div class="slider-label" id="tsl2">Always on time</div>
+        </div>
+
+        <div class="gap-box">
+          <div class="card-title" style="margin-bottom:8px">Self vs Peer — Gap Analysis</div>
+          <div id="t-gap-box"></div>
+        </div>
+      </div>
+      <div class="step-nav-btns">
+        <button class="btn" onclick="setTStep(1)">← Back</button>
+        <button class="btn btn-primary" onclick="setTStep(3)">Next — Confidence →</button>
+      </div>
+    </div>
+
+    <!-- Step 3: Confidence -->
+    <div class="step-content" id="t-step-3">
+      <div class="card">
+        <div class="card-title">Score Confidence</div>
+        <div class="lease-slider-wrap">
+          <div class="lease-slider-top">
+            <span>Completed leases on platform</span>
+            <span style="font-family:'JetBrains Mono',monospace;font-weight:500" id="t-lease-count">0 leases</span>
+          </div>
+          <input type="range" min="0" max="10" step="1" value="0" oninput="updateLeases(this.value)">
+        </div>
+        <div class="conf-grid">
+          <div class="conf-item">
+            <div class="conf-num" id="t-datapts">0</div>
+            <div class="conf-label">Total data points</div>
+          </div>
+          <div class="conf-item">
+            <div class="conf-num" id="t-conf-level">None</div>
+            <div class="conf-label">Confidence level</div>
+          </div>
+        </div>
+      </div>
+      <div class="step-nav-btns">
+        <button class="btn" onclick="setTStep(2)">← Back</button>
+        <button class="btn btn-teal" onclick="setTStep(4)">View My Score →</button>
+      </div>
+    </div>
+
+    <!-- Step 4: Results -->
+    <div class="step-content" id="t-step-4">
+      <div class="result-hero" id="t-result-hero">
+        <div class="result-score-big" id="t-result-num">--</div>
+        <div class="result-of">out of 100</div>
+        <div class="result-tier" id="t-result-tier">—</div>
+        <div class="result-tagline" id="t-result-tagline">Complete all steps and set leases to generate your score</div>
+      </div>
+      <div class="result-breakdown">
+        <div class="result-box">
+          <div class="result-box-num" id="tr-obj" style="color:var(--teal)">--</div>
+          <div class="result-box-label">Objective (45%)</div>
+        </div>
+        <div class="result-box">
+          <div class="result-box-num" id="tr-peer" style="color:var(--blue)">--</div>
+          <div class="result-box-label">Peer Review (45%)</div>
+        </div>
+        <div class="result-box">
+          <div class="result-box-num" id="tr-mind" style="color:var(--purple)">--</div>
+          <div class="result-box-label">Mindfulness</div>
+        </div>
+      </div>
+      <div class="card" id="t-result-mindful-card">
+        <div class="card-title">Mindfulness Analysis</div>
+        <div id="t-result-mindful-body" style="font-size:14px;line-height:1.7;color:var(--ink-muted)">Complete the self-assessment step to see mindfulness analysis.</div>
+      </div>
+      <div class="step-nav-btns">
+        <button class="btn" onclick="setTStep(3)">← Recalculate</button>
+        <button class="btn btn-primary" onclick="showPage('mindfulness', document.querySelectorAll('.nav-item')[3])">Explore Mindfulness Layer →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ LANDLORD ============ -->
+  <div id="page-landlord" class="page">
+    <div class="score-header" id="l-score-header">
+      <div class="score-ring" id="l-ring">
+        <div class="score-ring-num" id="l-score-num">--</div>
+        <div class="score-ring-of">/ 100</div>
+      </div>
+      <div class="score-info">
+        <div class="score-tier-label" id="l-tier-label">Adjust sliders to begin</div>
+        <div class="score-desc" id="l-score-desc">Simulate a landlord's reputation based on how they manage properties and tenants.</div>
+        <div class="score-meta-row">
+          <div class="score-meta-item">
+            <div class="score-meta-num" id="l-meta-base">--</div>
+            <div class="score-meta-label">Base</div>
+          </div>
+          <div class="score-meta-item">
+            <div class="score-meta-num" id="l-meta-bonus">+0</div>
+            <div class="score-meta-label">Mindfulness</div>
+          </div>
+          <div class="score-meta-item">
+            <div class="score-meta-num" id="l-meta-final">--</div>
+            <div class="score-meta-label">Final</div>
+          </div>
+          <div class="score-meta-item">
+            <div class="score-meta-num"><span id="l-meta-badge" style="font-size:13px"></span></div>
+            <div class="score-meta-label">Badge</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-tabs">
+      <div class="step-tab active" id="l-tab-0" onclick="setLStep(0)">1 — Objective</div>
+      <div class="step-tab" id="l-tab-1" onclick="setLStep(1)">2 — Peer Review</div>
+      <div class="step-tab" id="l-tab-2" onclick="setLStep(2)">3 — Self-Assessment</div>
+      <div class="step-tab" id="l-tab-3" onclick="setLStep(3)">4 — Results</div>
+    </div>
+
+    <!-- L Step 0 -->
+    <div class="step-content active" id="l-step-0">
+      <div class="card">
+        <div class="card-title">Objective Factors — 45% of Score</div>
+        <div class="prov-note">⚡ Score generates after first completed tenancy. Both parties must rate within 14 days of lease end.</div>
+
+        <div class="factor-block">
+          <div class="factor-top">
+            <div class="factor-name">Maintenance response time</div>
+            <div class="factor-right"><span class="factor-weight">18%</span><span class="factor-val" id="lv0">5</span></div>
+          </div>
+          <div class="factor-desc">Speed and effectiveness of resolving tenant maintenance requests.</div>
+          <div class="bar-track"><div class="bar-fill" id="lb0" style="width:100%;background:var(--teal-mid)"></div></div>
+          <input type="range" min="1" max="5" step="1" value="5" oninput="updateL(0,this.value)">
+          <div class="slider-label" id="ll0">Within 24 hrs</div>
+        </div>
+
+        <div class="factor-block">
+          <div class="factor-top">
+            <div class="factor-name">Deposit return record</div>
+            <div class="factor-right"><span class="factor-weight">15%</span><span class="factor-val" id="lv1">5</span></div>
+          </div>
+          <div class="factor-desc">Deposit returned in full and on time after lease end, with no unjust deductions.</div>
+          <div class="bar-track"><div class="bar-fill" id="lb1" style="width:100%;background:var(--teal-mid)"></div></div>
+          <input type="range" min="1" max="5" step="1" value="5" oninput="updateL(1,this.value)">
+          <div class="slider-label" id="ll1">Always returned fully</div>
+        </div>
+
+        <div class="factor-block">
+          <div class="factor-top">
+            <div class="factor-name">Agreement fairness</div>
+            <div class="factor-right"><span class="factor-weight">12%</span><span class="factor-val" id="lv2">5</span></div>
+          </div>
+          <div class="factor-desc">Rental agreement terms were standard, clear, and not exploitative.</div>
+          <div class="bar-track"><div class="bar-fill" id="lb2" style="width:100%;background:var(--teal-mid)"></div></div>
+          <input type="range" min="1" max="5" step="1" value="5" oninput="updateL(2,this.value)">
+          <div class="slider-label" id="ll2">No disputes</div>
+        </div>
+      </div>
+      <div class="step-nav-btns">
+        <div></div>
+        <button class="btn btn-primary" onclick="setLStep(1)">Next — Peer Review →</button>
+      </div>
+    </div>
+
+    <!-- L Step 1 -->
+    <div class="step-content" id="l-step-1">
+      <div class="card">
+        <div class="card-title">Peer Review — Tenant Ratings — 45% of Score</div>
+
+        <div class="factor-block">
+          <div class="factor-top">
+            <div class="factor-name">Communication quality</div>
+            <div class="factor-right"><span class="factor-weight">18%</span><span class="factor-val" id="lv3">5</span></div>
+          </div>
+          <div class="factor-desc">Landlord was reachable, respectful, and responded in a timely manner.</div>
+          <div class="bar-track"><div class="bar-fill" id="lb3" style="width:100%;background:var(--blue)"></div></div>
+          <input type="range" min="1" max="5" step="1" value="5" oninput="updateL(3,this.value)">
+          <div class="slider-label" id="ll3">Always reachable</div>
+        </div>
+
+        <div class="factor-block">
+          <div class="factor-top">
+            <div class="factor-name">Property condition at handover</div>
+            <div class="factor-right"><span class="factor-weight">15%</span><span class="factor-val" id="lv4">5</span></div>
+          </div>
+          <div class="factor-desc">Property was clean, functional, and as described at move-in.</div>
+          <div class="bar-track"><div class="bar-fill" id="lb4" style="width:100%;background:var(--blue)"></div></div>
+          <input type="range" min="1" max="5" step="1" value="5" oninput="updateL(4,this.value)">
+          <div class="slider-label" id="ll4">Well maintained</div>
+        </div>
+
+        <div class="factor-block">
+          <div class="factor-top">
+            <div class="factor-name">Overall fairness</div>
+            <div class="factor-right"><span class="factor-weight">12%</span><span class="factor-val" id="lv5">5</span></div>
+          </div>
+          <div class="factor-desc">Tenant felt treated fairly and respectfully throughout the tenancy.</div>
+          <div class="bar-track"><div class="bar-fill" id="lb5" style="width:100%;background:var(--blue)"></div></div>
+          <input type="range" min="1" max="5" step="1" value="5" oninput="updateL(5,this.value)">
+          <div class="slider-label" id="ll5">Very fair</div>
+        </div>
+      </div>
+      <div class="step-nav-btns">
+        <button class="btn" onclick="setLStep(0)">← Back</button>
+        <button class="btn btn-primary" onclick="setLStep(2)">Next — Self-Assessment →</button>
+      </div>
+    </div>
+
+    <!-- L Step 2 -->
+    <div class="step-content" id="l-step-2">
+      <div class="self-section">
+        <div class="self-label">Mindfulness — Self-Assessment</div>
+        <div class="self-note">Rate yourself honestly as a landlord. Honest self-assessment earns an accuracy bonus when it matches tenant feedback. Completing this step earns a <strong>Self-Aware</strong> badge on your profile.</div>
+
+        <div class="factor-block">
+          <div class="factor-top">
+            <div class="factor-name">My responsiveness (self-rated)</div>
+            <div class="factor-right"><span class="factor-val" id="ls0" style="color:var(--purple)">5</span></div>
+          </div>
+          <div class="bar-track"><div class="bar-fill" id="lsb0" style="width:100%;background:var(--purple)"></div></div>
+          <input type="range" min="1" max="5" step="1" value="5" oninput="updateLSelf(0,this.value)">
+          <div class="slider-label" id="lsl0">Very responsive</div>
+        </div>
+
+        <div class="factor-block">
+          <div class="factor-top">
+            <div class="factor-name">My fairness (self-rated)</div>
+            <div class="factor-right"><span class="factor-val" id="ls1" style="color:var(--purple)">5</span></div>
+          </div>
+          <div class="bar-track"><div class="bar-fill" id="lsb1" style="width:100%;background:var(--purple)"></div></div>
+          <input type="range" min="1" max="5" step="1" value="5" oninput="updateLSelf(1,this.value)">
+          <div class="slider-label" id="lsl1">Very fair</div>
+        </div>
+
+        <div class="factor-block">
+          <div class="factor-top">
+            <div class="factor-name">My property upkeep (self-rated)</div>
+            <div class="factor-right"><span class="factor-val" id="ls2" style="color:var(--purple)">5</span></div>
+          </div>
+          <div class="bar-track"><div class="bar-fill" id="lsb2" style="width:100%;background:var(--purple)"></div></div>
+          <input type="range" min="1" max="5" step="1" value="5" oninput="updateLSelf(2,this.value)">
+          <div class="slider-label" id="lsl2">Excellent upkeep</div>
+        </div>
+
+        <div class="gap-box">
+          <div class="card-title" style="margin-bottom:8px">Self vs Peer — Gap Analysis</div>
+          <div id="l-gap-box"></div>
+        </div>
+      </div>
+      <div class="step-nav-btns">
+        <button class="btn" onclick="setLStep(1)">← Back</button>
+        <button class="btn btn-teal" onclick="setLStep(3)">View My Score →</button>
+      </div>
+    </div>
+
+    <!-- L Step 3: Results -->
+    <div class="step-content" id="l-step-3">
+      <div class="result-hero" id="l-result-hero">
+        <div class="result-score-big" id="l-result-num">--</div>
+        <div class="result-of">out of 100</div>
+        <div class="result-tier" id="l-result-tier">—</div>
+        <div class="result-tagline" id="l-result-tagline">Adjust sliders across all steps to generate your landlord score</div>
+      </div>
+      <div class="result-breakdown">
+        <div class="result-box">
+          <div class="result-box-num" id="lr-obj" style="color:var(--teal)">--</div>
+          <div class="result-box-label">Objective (45%)</div>
+        </div>
+        <div class="result-box">
+          <div class="result-box-num" id="lr-peer" style="color:var(--blue)">--</div>
+          <div class="result-box-label">Peer Review (45%)</div>
+        </div>
+        <div class="result-box">
+          <div class="result-box-num" id="lr-mind" style="color:var(--purple)">--</div>
+          <div class="result-box-label">Mindfulness</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Mindfulness Analysis</div>
+        <div id="l-result-mindful-body" style="font-size:14px;line-height:1.7;color:var(--ink-muted)">Complete the self-assessment step to see mindfulness analysis.</div>
+      </div>
+      <div class="step-nav-btns">
+        <button class="btn" onclick="setLStep(2)">← Recalculate</button>
+        <button class="btn btn-primary" onclick="showPage('mindfulness', document.querySelectorAll('.nav-item')[3])">Explore Mindfulness Layer →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MINDFULNESS ============ -->
+  <div id="page-mindfulness" class="page">
+    <div style="margin-bottom:1.5rem">
+      <div style="font-family:'DM Serif Display',serif;font-size:32px;margin-bottom:6px">The Mindfulness Layer</div>
+      <div style="font-size:15px;color:var(--ink-muted);line-height:1.6;max-width:580px">Self-assessment never directly adds to the base score. Instead it feeds three calibration mechanisms that reward honesty and flag overconfidence — making the system genuinely trustworthy.</div>
+    </div>
+
+    <div class="mindful-block green">
+      <div class="mindful-header">
+        <div class="mindful-title">Accuracy Bonus</div>
+        <span class="badge badge-teal">Up to +5 pts</span>
+      </div>
+      <div class="mindful-body">When your self-rating on a dimension matches the peer rating within 1 point, you earn +1 to +2 pts per matched dimension. Maximum bonus is +5 pts per lease cycle. This rewards honest self-awareness, not self-promotion — you cannot game it by rating yourself perfectly if your landlord disagrees.</div>
+      <div class="example-row">
+        <span class="badge badge-teal">Self 3 / Peer 3 → +2 pts</span>
+        <span class="badge badge-blue">Self 4 / Peer 3 → +1 pt</span>
+        <span class="badge badge-gray">Self 5 / Peer 3 → 0 pts</span>
+        <span class="badge badge-red">Self 5 / Peer 2 → flag triggered</span>
+      </div>
+    </div>
+
+    <div class="mindful-block amber">
+      <div class="mindful-header">
+        <div class="mindful-title">Overconfidence Flag</div>
+        <span class="badge badge-amber">−3 pts penalty</span>
+      </div>
+      <div class="mindful-body">If self-ratings are consistently 2+ points above peer ratings across 3 or more leases, a calibration flag is applied. It is never shown publicly — only the algorithm uses it. It reduces the weight of future self-assessments and applies a −3 pt penalty until the pattern corrects itself through honest behaviour.</div>
+    </div>
+
+    <div class="mindful-block purple">
+      <div class="mindful-header">
+        <div class="mindful-title">Transparency Badge</div>
+        <span class="badge badge-purple">Visible on profile</span>
+      </div>
+      <div class="mindful-body">Completing a self-assessment earns a visible "Self-Aware" badge on the public profile regardless of score. This is a qualitative trust signal — landlords and tenants browsing profiles can see it and weigh it themselves. It signals willingness to be accountable, which is rare in rental markets.</div>
+      <div style="margin-top:12px;display:inline-flex;align-items:center;gap:8px;padding:8px 16px;border-radius:20px;background:var(--purple-light);border:1px solid rgba(91,63,160,0.2)">
+        <div style="width:8px;height:8px;border-radius:50%;background:var(--purple)"></div>
+        <span style="font-size:13px;font-weight:500;color:var(--purple)">Self-Aware Tenant</span>
+      </div>
+    </div>
+
+    <div class="mindful-block blue">
+      <div class="mindful-header">
+        <div class="mindful-title">Voluntary Disclosure Bonus</div>
+        <span class="badge badge-blue">+2 pts one-time</span>
+      </div>
+      <div class="mindful-body">If a user proactively rates themselves low on a dimension before the peer review is submitted — and the peer rating independently confirms it — they earn a one-time +2 pt integrity bonus. Rewarding honesty about your own weaknesses is rare. Rentara makes it worth doing.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Full Score Breakdown — Where Every Point Comes From</div>
+      <table class="breakdown-table">
+        <thead>
+          <tr>
+            <th>Source</th><th>Weight / Points</th><th>Type</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Objective data</td><td>45%</td><td><span class="badge badge-teal">Direct score input</span></td></tr>
+          <tr><td>Peer reviews</td><td>45%</td><td><span class="badge badge-blue">Direct score input</span></td></tr>
+          <tr><td>Self-assessment accuracy match</td><td>Up to +5 pts</td><td><span class="badge badge-purple">Calibration bonus</span></td></tr>
+          <tr><td>Voluntary disclosure</td><td>+2 pts (once)</td><td><span class="badge badge-purple">Integrity bonus</span></td></tr>
+          <tr><td>Overconfidence pattern</td><td>−3 pts</td><td><span class="badge badge-red">Calibration penalty</span></td></tr>
+          <tr><td>Streak + verification bonuses</td><td>Up to +8 pts</td><td><span class="badge badge-teal">Behaviour bonus</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:0.5rem">
+      <button class="btn btn-primary" onclick="showPage('tenant', document.querySelectorAll('.nav-item')[1])">Try Tenant Score →</button>
+      <button class="btn btn-primary" onclick="showPage('landlord', document.querySelectorAll('.nav-item')[2])">Try Landlord Score →</button>
+    </div>
+  </div>
+
+  <!-- ============ SYSTEM RULES ============ -->
+  <div id="page-rules" class="page">
+    <div style="margin-bottom:1.5rem">
+      <div style="font-family:'DM Serif Display',serif;font-size:32px;margin-bottom:6px">System Rules</div>
+      <div style="font-size:15px;color:var(--ink-muted);line-height:1.6">The complete algorithm — every rule, threshold, modifier, and legal safeguard governing how Rentara scores are generated and protected.</div>
+    </div>
+
+    <div class="rules-section">
+      <div class="rules-section-title">Core Scoring Rules</div>
+      <div class="card" style="padding:0.5rem 1.5rem">
+        <div class="rule-row"><div class="rule-num neutral">1</div><div><div class="rule-text-title">Provisional score after first payment</div><div class="rule-text-desc">Marked "early stage." Full score generates only after a complete lease cycle ends. Both parties must submit ratings within 14 days of lease end date.</div></div></div>
+        <div class="rule-row"><div class="rule-num neutral">2</div><div><div class="rule-text-title">Ratings locked to verified leases</div><div class="rule-text-desc">No lease agreement on platform = no rating possible. This prevents fake reviews entirely. Ratings are only enabled after a verified lease document exists in the system.</div></div></div>
+        <div class="rule-row"><div class="rule-num neutral">3</div><div><div class="rule-text-title">Blind simultaneous rating</div><div class="rule-text-desc">Neither party sees the other's rating until both have submitted, or 7 days have passed. This prevents retaliation bias — a tenant cannot change their rating after seeing the landlord's score.</div></div></div>
+        <div class="rule-row"><div class="rule-num neutral">4</div><div><div class="rule-text-title">Structured ratings only — no free text</div><div class="rule-text-desc">1–5 stars per category. Optional 200-character comment field. No open-ended free-text reviews in the numeric score calculation. Reduces defamation risk and prevents targeted attacks.</div></div></div>
+        <div class="rule-row"><div class="rule-num purple">5</div><div><div class="rule-text-title">Self-assessment is voluntary</div><div class="rule-text-desc">Never mandatory. Skipping self-assessment has no penalty — only completing it honestly earns rewards. Users are never penalised for opting out.</div></div></div>
+        <div class="rule-row"><div class="rule-num purple">6</div><div><div class="rule-text-title">Self-assessment is private</div><div class="rule-text-desc">Only the Self-Aware badge is publicly visible. Raw self-ratings are used only by the scoring algorithm and are never shown to the other party under any circumstance.</div></div></div>
+        <div class="rule-row"><div class="rule-num neutral">7</div><div><div class="rule-text-title">Dispute mechanism</div><div class="rule-text-desc">Any user may flag a rating as disputed. Flagged ratings are temporarily hidden for a 7-day review window. The platform reviews patterns (not specific content) to detect abuse. Ratings with sustained disputes across multiple parties carry reduced algorithmic weight.</div></div></div>
+        <div class="rule-row"><div class="rule-num neutral">8</div><div><div class="rule-text-title">Paid access gate for tenant history</div><div class="rule-text-desc">Full tenant score history and detailed breakdown visible only to verified, paid landlord accounts. Free users see aggregate trust tiers only. This is both a monetisation mechanism and a privacy protection.</div></div></div>
+        <div class="rule-row"><div class="rule-num neutral">9</div><div><div class="rule-text-title">DPDP Act 2023 compliance</div><div class="rule-text-desc">Explicit opt-in consent required at onboarding. Users have the right to view, correct, and request deletion of their data. Rental history and reputation scores are classified as sensitive personal data under Indian law and treated accordingly.</div></div></div>
+      </div>
+    </div>
+
+    <div class="rules-section">
+      <div class="rules-section-title">Time Decay Model</div>
+      <div class="decay-strip">
+        <div class="decay-item" style="border-color:var(--teal-mid);background:var(--teal-light)">
+          <div class="decay-period">Last 12 months</div>
+          <div class="decay-weight" style="color:var(--teal)">100%</div>
+          <div class="decay-desc">Full weight</div>
+        </div>
+        <div class="decay-item" style="border-color:var(--blue);background:var(--blue-light)">
+          <div class="decay-period">12–24 months ago</div>
+          <div class="decay-weight" style="color:var(--blue)">75%</div>
+          <div class="decay-desc">Slightly faded</div>
+        </div>
+        <div class="decay-item" style="border-color:var(--amber);background:var(--amber-light)">
+          <div class="decay-period">24–36 months ago</div>
+          <div class="decay-weight" style="color:var(--amber)">50%</div>
+          <div class="decay-desc">Half weight</div>
+        </div>
+        <div class="decay-item" style="border-color:var(--ink-muted)">
+          <div class="decay-period">Older than 36 months</div>
+          <div class="decay-weight" style="color:var(--ink-muted)">25%</div>
+          <div class="decay-desc">Minimal weight</div>
+        </div>
+      </div>
+      <div class="card" style="font-size:13px;color:var(--ink-muted);line-height:1.7;border-left:4px solid var(--amber)">
+        <strong style="color:var(--ink)">Design intent:</strong> Bad history fades but does not disappear. Someone who was a poor tenant 4 years ago but excellent recently can achieve a Good score — but not Excellent. This is intentional. It is the middle ground between permanent punishment and a complete reset.
+      </div>
+    </div>
+
+    <div class="rules-section">
+      <div class="rules-section-title">Automatic Modifiers</div>
+      <div class="card" style="padding:0.5rem 1.5rem">
+        <div class="modifier-row"><div class="mod-icon mod-boost">+</div><div><strong>Payment streak</strong> — +3 pts for 12 consecutive on-time payments</div></div>
+        <div class="modifier-row"><div class="mod-icon mod-boost">+</div><div><strong>Verified identity</strong> — +5 pts for Aadhaar / PAN verification via DigiLocker</div></div>
+        <div class="modifier-row"><div class="mod-icon mod-boost">+</div><div><strong>Long tenure</strong> — +2 pts per year at same property (maximum +6 pts)</div></div>
+        <div class="modifier-row"><div class="mod-icon mod-purple">★</div><div><strong>Self-aware badge</strong> — visible profile badge; no direct point value, qualitative trust signal</div></div>
+        <div class="modifier-row"><div class="mod-icon mod-purple">◆</div><div><strong>Accuracy bonus</strong> — up to +5 pts for self vs peer rating match (mindfulness layer)</div></div>
+        <div class="modifier-row"><div class="mod-icon mod-purple">◆</div><div><strong>Voluntary disclosure</strong> — +2 pts one-time integrity bonus (mindfulness layer)</div></div>
+        <div class="modifier-row"><div class="mod-icon mod-dock">−</div><div><strong>Late payment</strong> — −5 pts per payment 7+ days late</div></div>
+        <div class="modifier-row"><div class="mod-icon mod-dock">−</div><div><strong>Early lease exit</strong> — −8 pts without 30-day notice</div></div>
+        <div class="modifier-row"><div class="mod-icon mod-dock">−</div><div><strong>Deposit dispute (landlord)</strong> — −10 pts if dispute raised by tenant and upheld</div></div>
+        <div class="modifier-row"><div class="mod-icon mod-dock">−</div><div><strong>Overconfidence pattern</strong> — −3 pts until self-assessment pattern corrects (mindfulness layer)</div></div>
+      </div>
+    </div>
+
+    <div class="rules-section">
+      <div class="rules-section-title">Score Tiers</div>
+      <div class="tier-strips">
+        <div class="tier-strip" style="background:var(--teal-light);border:1px solid rgba(13,110,90,0.2)">
+          <div class="tier-range" style="color:var(--teal)">85–100</div>
+          <div class="tier-name" style="color:var(--teal)">Excellent</div>
+          <div class="tier-desc">Highly trusted — premium access to best properties</div>
+          <span class="badge badge-teal">Highly Trusted</span>
+        </div>
+        <div class="tier-strip" style="background:var(--green-light);border:1px solid rgba(45,122,58,0.2)">
+          <div class="tier-range" style="color:var(--green)">70–84</div>
+          <div class="tier-name" style="color:var(--green)">Good</div>
+          <div class="tier-desc">Reliable — standard rental access with confidence</div>
+          <span class="badge badge-green">Reliable</span>
+        </div>
+        <div class="tier-strip" style="background:var(--amber-light);border:1px solid rgba(184,92,26,0.2)">
+          <div class="tier-range" style="color:var(--amber)">55–69</div>
+          <div class="tier-name" style="color:var(--amber)">Fair</div>
+          <div class="tier-desc">Proceed with care — some concerns in history</div>
+          <span class="badge badge-amber">Proceed With Care</span>
+        </div>
+        <div class="tier-strip" style="background:var(--red-light);border:1px solid rgba(192,57,43,0.2)">
+          <div class="tier-range" style="color:var(--red)">40–54</div>
+          <div class="tier-name" style="color:var(--red)">Poor</div>
+          <div class="tier-desc">Significant concerns — landlord discretion advised</div>
+          <span class="badge badge-red">Significant Concerns</span>
+        </div>
+        <div class="tier-strip" style="background:var(--red-light);border:1px solid rgba(192,57,43,0.3)">
+          <div class="tier-range" style="color:var(--red)">0–39</div>
+          <div class="tier-name" style="color:var(--red)">Very Poor</div>
+          <div class="tier-desc">High risk — strong recommendation against proceeding</div>
+          <span class="badge badge-red">High Risk</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:12px;flex-wrap:wrap;padding-top:1rem;border-top:1px solid var(--border)">
+      <button class="btn btn-primary" onclick="showPage('tenant', document.querySelectorAll('.nav-item')[1])">Try Tenant Score →</button>
+      <button class="btn btn-primary" onclick="showPage('landlord', document.querySelectorAll('.nav-item')[2])">Try Landlord Score →</button>
+      <button class="btn" onclick="showPage('mindfulness', document.querySelectorAll('.nav-item')[3])">Explore Mindfulness →</button>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+// ---- DATA ----
+var tW = [18,15,12,18,15,12];
+var lW = [18,15,12,18,15,12];
+var scaleT = [
+  ['Very late always','Often late','Sometimes late','Rarely late','On time always'],
+  ['None completed','Few completed','Some completed','Most completed','All completed'],
+  ['Excessive','Many','Average','Few','Very few'],
+  ['Left in poor state','Below average','Average','Good care','Excellent care'],
+  ['Never responds','Slow to respond','Sometimes responds','Mostly responsive','Very responsive'],
+  ['Multiple disputes','Some disputes','Minor dispute','One issue resolved','No disputes']
+];
+var scaleL = [
+  ['Never responds','Very slow','Takes days','Within 48 hrs','Within 24 hrs'],
+  ['Never returned','Often deducted','Sometimes deducted','Minor deductions','Always returned fully'],
+  ['Many disputes','Some disputes','Occasional issues','Minor issue','No disputes'],
+  ['Unreachable','Hard to reach','Sometimes available','Usually reachable','Always reachable'],
+  ['Very poor condition','Below average','Average','Good','Well maintained'],
+  ['Very unfair','Often unfair','Neutral','Mostly fair','Very fair']
+];
+var selfTScale = [
+  ['Left in poor state','Below average','Average','Good care','Excellent care'],
+  ['Never respond','Slow','Sometimes','Mostly','Very responsive'],
+  ['Very late','Often late','Sometimes late','Rarely late','Always on time']
+];
+var selfLScale = [
+  ['Very slow','Slow','Average','Good','Very responsive'],
+  ['Very unfair','Unfair','Neutral','Fair','Very fair'],
+  ['Neglected','Below average','Average','Good','Excellent upkeep']
+];
+
+var tV = [5,5,5,5,5,5];
+var lV = [5,5,5,5,5,5];
+var tSelf = [5,5,5];
+var lSelf = [5,5,5];
+var leases = 0;
+
+// ---- PAGES ----
+function showPage(id, el) {
+  document.querySelectorAll('.page').forEach(function(p){ p.classList.remove('active'); });
+  document.querySelectorAll('.nav-item').forEach(function(n){ n.classList.remove('active'); });
+  var pg = document.getElementById('page-' + id);
+  if (pg) pg.classList.add('active');
+  if (el) el.classList.add('active');
+  window.scrollTo(0, 0);
+  if (id === 'tenant') renderT();
+  if (id === 'landlord') renderL();
+}
+
+// ---- TENANT STEPS ----
+var curTStep = 0;
+function setTStep(n) {
+  curTStep = n;
+  for (var i = 0; i < 5; i++) {
+    var s = document.getElementById('t-step-' + i);
+    var tab = document.getElementById('t-tab-' + i);
+    if (s) s.classList.toggle('active', i === n);
+    if (tab) {
+      tab.classList.remove('active','done');
+      if (i === n) tab.classList.add('active');
+      else if (i < n) tab.classList.add('done');
+    }
+  }
+  if (n === 4) renderTResults();
+  window.scrollTo(0, 0);
+}
+
+// ---- LANDLORD STEPS ----
+var curLStep = 0;
+function setLStep(n) {
+  curLStep = n;
+  for (var i = 0; i < 4; i++) {
+    var s = document.getElementById('l-step-' + i);
+    var tab = document.getElementById('l-tab-' + i);
+    if (s) s.classList.toggle('active', i === n);
+    if (tab) {
+      tab.classList.remove('active','done');
+      if (i === n) tab.classList.add('active');
+      else if (i < n) tab.classList.add('done');
+    }
+  }
+  if (n === 3) renderLResults();
+  window.scrollTo(0, 0);
+}
+
+// ---- SCORE CALC ----
+function calcBase(vals, weights) {
+  var s = 0;
+  for (var i = 0; i < vals.length; i++) {
+    s += ((vals[i] - 1) / 4) * weights[i];
+  }
+  return Math.round(s);
+}
+
+function calcObjBase(vals, weights) {
+  var s = 0;
+  for (var i = 0; i < 3; i++) s += ((vals[i]-1)/4) * weights[i];
+  return Math.round(s);
+}
+function calcPeerBase(vals, weights) {
+  var s = 0;
+  for (var i = 3; i < 6; i++) s += ((vals[i]-1)/4) * weights[i];
+  return Math.round(s);
+}
+
+function calcMind(selfVals, peerVals, isTenant) {
+  var pairs = isTenant
+    ? [[selfVals[0], peerVals[3]], [selfVals[1], peerVals[4]], [selfVals[2], peerVals[0]]]
+    : [[selfVals[0], peerVals[3]], [selfVals[1], peerVals[5]], [selfVals[2], peerVals[4]]];
+  var bonus = 0, bigGaps = 0;
+  pairs.forEach(function(p) {
+    var d = p[0] - p[1];
+    if (Math.abs(d) <= 1) bonus += 2;
+    if (d >= 2) bigGaps++;
+  });
+  var flag = bigGaps >= 2;
+  return { bonus: Math.min(bonus, 5), flag: flag };
+}
+
+function getTier(s) {
+  if (s >= 85) return { label: 'Excellent', color: '#0D6E5A', tagline: 'Highly trusted — premium access to best properties.' };
+  if (s >= 70) return { label: 'Good', color: '#2D7A3A', tagline: 'Reliable — standard rental access with confidence.' };
+  if (s >= 55) return { label: 'Fair', color: '#B85C1A', tagline: 'Proceed with care — some concerns in history.' };
+  if (s >= 40) return { label: 'Poor', color: '#C0392B', tagline: 'Significant concerns — landlord discretion advised.' };
+  return { label: 'Very Poor', color: '#C0392B', tagline: 'High risk — strong recommendation against proceeding.' };
+}
+
+function gapRows(selfVals, peerVals, isTenant) {
+  var peers = isTenant
+    ? [peerVals[3], peerVals[4], peerVals[0]]
+    : [peerVals[3], peerVals[5], peerVals[4]];
+  var labels = isTenant
+    ? ['Property care', 'Communication', 'Payment discipline']
+    : ['Responsiveness', 'Fairness', 'Property upkeep'];
+  var html = '';
+  labels.forEach(function(lbl, i) {
+    var d = selfVals[i] - peers[i];
+    var cls, msg;
+    if (Math.abs(d) <= 1) { cls = 'badge-green'; msg = '+2 pts accuracy bonus'; }
+    else if (d > 1) { cls = 'badge-amber'; msg = 'Self higher — no bonus'; }
+    else { cls = 'badge-blue'; msg = 'Self lower — honest signal'; }
+    html += '<div class="gap-row"><span class="gap-label">' + lbl + '</span><span class="badge ' + cls + '">' + msg + '</span></div>';
+  });
+  return html;
+}
+
+function mindMsg(r, flag) {
+  if (flag) return '<strong style="color:var(--red)">Overconfidence flag triggered.</strong> Your self-ratings are consistently higher than your peer ratings. A −3 pt penalty is applied. Rate more honestly to recover.';
+  if (r >= 5) return '<strong style="color:var(--teal)">Maximum accuracy bonus earned (+5 pts).</strong> Your self-ratings closely matched your peer ratings across all dimensions — a strong signal of genuine self-awareness.';
+  if (r >= 3) return '<strong style="color:var(--green)">Partial accuracy bonus earned (+' + r + ' pts).</strong> Some self-ratings matched peer ratings. Adjust the others to earn the full +5 pt bonus.';
+  return '<strong style="color:var(--amber)">Low accuracy match (+' + r + ' pts).</strong> Self-ratings diverge significantly from peer ratings. Honest self-assessment earns up to +5 bonus points.';
+}
+
+// ---- TENANT RENDER ----
+function renderT() {
+  var base = calcBase(tV, tW);
+  var r = calcMind(tSelf, tV, true);
+  var final = leases === 0 ? null : Math.min(100, base + (r.flag ? -3 : 0) + r.bonus);
+  var col = 'rgba(255,255,255,0.5)';
+  var tier = null;
+  if (final !== null) { tier = getTier(final); col = tier.color; }
+
+  document.getElementById('t-score-num').textContent = final === null ? '--' : final;
+  document.getElementById('t-score-num').style.color = col;
+  document.getElementById('t-ring').style.borderColor = final === null ? 'rgba(255,255,255,0.1)' : col;
+  document.getElementById('t-tier-label').textContent = final === null ? 'Set leases to see score' : tier.label;
+  document.getElementById('t-tier-label').style.color = final === null ? 'var(--cream)' : col;
+  document.getElementById('t-score-desc').textContent = final === null ? 'Score unlocks after first rent payment. Set completed leases in step 4.' : r.flag ? 'Overconfidence pattern detected — self ratings consistently above peer ratings.' : 'Calculated from objective data, peer reviews, and self-assessment calibration.';
+  document.getElementById('t-meta-base').textContent = final === null ? '--' : base;
+  document.getElementById('t-meta-bonus').textContent = r.flag ? '−3' : '+' + r.bonus;
+  document.getElementById('t-meta-bonus').style.color = r.flag ? '#ff6b6b' : '#6ee7b7';
+  document.getElementById('t-meta-final').textContent = final === null ? '--' : final;
+  document.getElementById('t-meta-final').style.color = col;
+  document.getElementById('t-meta-badge').innerHTML = '<span style="color:#a78bfa">★ Self-Aware</span>';
+  document.getElementById('t-gap-box').innerHTML = gapRows(tSelf, tV, true);
+  document.getElementById('t-datapts').textContent = leases * 6;
+  document.getElementById('t-conf-level').textContent = leases === 0 ? 'None' : leases < 3 ? 'Low' : leases < 6 ? 'Medium' : 'High';
+}
+
+function renderTResults() {
+  var base = calcBase(tV, tW);
+  var obj = calcObjBase(tV, tW);
+  var peer = calcPeerBase(tV, tW);
+  var r = calcMind(tSelf, tV, true);
+  var final = leases === 0 ? null : Math.min(100, base + (r.flag ? -3 : 0) + r.bonus);
+  var hero = document.getElementById('t-result-hero');
+  if (final === null) {
+    document.getElementById('t-result-num').textContent = '--';
+    document.getElementById('t-result-tier').textContent = 'Set leases in Step 4';
+    document.getElementById('t-result-tagline').textContent = 'Go back to step 4 and set your completed leases to generate a score.';
+    hero.style.background = 'var(--ink)';
+    document.getElementById('t-result-tier').style.color = 'var(--cream)';
+  } else {
+    var tier = getTier(final);
+    document.getElementById('t-result-num').textContent = final;
+    document.getElementById('t-result-num').style.color = tier.color;
+    document.getElementById('t-result-tier').textContent = tier.label;
+    document.getElementById('t-result-tier').style.color = tier.color;
+    document.getElementById('t-result-tagline').textContent = tier.tagline;
+  }
+  document.getElementById('tr-obj').textContent = obj + ' pts';
+  document.getElementById('tr-peer').textContent = peer + ' pts';
+  document.getElementById('tr-mind').textContent = (r.flag ? '−3' : '+' + r.bonus) + ' pts';
+  document.getElementById('t-result-mindful-body').innerHTML = mindMsg(r.bonus, r.flag);
+}
+
+// ---- LANDLORD RENDER ----
+function renderL() {
+  var base = calcBase(lV, lW);
+  var r = calcMind(lSelf, lV, false);
+  var final = Math.min(100, base + (r.flag ? -3 : 0) + r.bonus);
+  var tier = getTier(final);
+
+  document.getElementById('l-score-num').textContent = final;
+  document.getElementById('l-score-num').style.color = tier.color;
+  document.getElementById('l-ring').style.borderColor = tier.color;
+  document.getElementById('l-tier-label').textContent = tier.label;
+  document.getElementById('l-tier-label').style.color = tier.color;
+  document.getElementById('l-score-desc').textContent = r.flag ? 'Overconfidence pattern detected — self ratings consistently above peer ratings.' : 'Calculated from objective data, peer reviews, and self-assessment calibration.';
+  document.getElementById('l-meta-base').textContent = base;
+  document.getElementById('l-meta-bonus').textContent = r.flag ? '−3' : '+' + r.bonus;
+  document.getElementById('l-meta-bonus').style.color = r.flag ? '#ff6b6b' : '#6ee7b7';
+  document.getElementById('l-meta-final').textContent = final;
+  document.getElementById('l-meta-final').style.color = tier.color;
+  document.getElementById('l-meta-badge').innerHTML = '<span style="color:#a78bfa">★ Self-Aware</span>';
+  document.getElementById('l-gap-box').innerHTML = gapRows(lSelf, lV, false);
+}
+
+function renderLResults() {
+  var base = calcBase(lV, lW);
+  var obj = calcObjBase(lV, lW);
+  var peer = calcPeerBase(lV, lW);
+  var r = calcMind(lSelf, lV, false);
+  var final = Math.min(100, base + (r.flag ? -3 : 0) + r.bonus);
+  var tier = getTier(final);
+  document.getElementById('l-result-num').textContent = final;
+  document.getElementById('l-result-num').style.color = tier.color;
+  document.getElementById('l-result-tier').textContent = tier.label;
+  document.getElementById('l-result-tier').style.color = tier.color;
+  document.getElementById('l-result-tagline').textContent = tier.tagline;
+  document.getElementById('lr-obj').textContent = obj + ' pts';
+  document.getElementById('lr-peer').textContent = peer + ' pts';
+  document.getElementById('lr-mind').textContent = (r.flag ? '−3' : '+' + r.bonus) + ' pts';
+  document.getElementById('l-result-mindful-body').innerHTML = mindMsg(r.bonus, r.flag);
+}
+
+// ---- TENANT UPDATES ----
+function updateT(i, v) {
+  tV[i] = parseInt(v);
+  document.getElementById('tv' + i).textContent = v;
+  document.getElementById('tb' + i).style.width = ((v-1)/4*100) + '%';
+  document.getElementById('tl' + i).textContent = scaleT[i][v-1];
+  renderT();
+}
+function updateTSelf(i, v) {
+  tSelf[i] = parseInt(v);
+  document.getElementById('ts' + i).textContent = v;
+  document.getElementById('tsb' + i).style.width = ((v-1)/4*100) + '%';
+  document.getElementById('tsl' + i).textContent = selfTScale[i][v-1];
+  renderT();
+}
+function updateLeases(v) {
+  leases = parseInt(v);
+  document.getElementById('t-lease-count').textContent = v + ' lease' + (v == 1 ? '' : 's');
+  renderT();
+}
+
+// ---- LANDLORD UPDATES ----
+function updateL(i, v) {
+  lV[i] = parseInt(v);
+  document.getElementById('lv' + i).textContent = v;
+  document.getElementById('lb' + i).style.width = ((v-1)/4*100) + '%';
+  document.getElementById('ll' + i).textContent = scaleL[i][v-1];
+  renderL();
+}
+function updateLSelf(i, v) {
+  lSelf[i] = parseInt(v);
+  document.getElementById('ls' + i).textContent = v;
+  document.getElementById('lsb' + i).style.width = ((v-1)/4*100) + '%';
+  document.getElementById('lsl' + i).textContent = selfLScale[i][v-1];
+  renderL();
+}
+
+// ---- INIT ----
+renderT();
+renderL();
+</script>
+</body>
+</html>
