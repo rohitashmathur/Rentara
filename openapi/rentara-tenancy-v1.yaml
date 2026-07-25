@@ -1,0 +1,543 @@
+openapi: 3.1.0
+info:
+  title: Rentara Tenancy API
+  version: 0.1.0
+  description: Initial API contract centred on the Tenancy/Rental Record.
+servers:
+  - url: https://api.rentara.example/v1
+security:
+  - bearerAuth: []
+
+paths:
+  /tenancies:
+    post:
+      summary: Create a draft tenancy
+      operationId: createTenancy
+      tags: [Tenancies]
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTenancyRequest'
+      responses:
+        '201':
+          description: Draft tenancy created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tenancy'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /tenancies/{tenancyId}:
+    get:
+      summary: Get a tenancy visible to the authenticated user
+      operationId: getTenancy
+      tags: [Tenancies]
+      parameters:
+        - $ref: '#/components/parameters/TenancyId'
+      responses:
+        '200':
+          description: Tenancy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tenancy'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      summary: Update editable fields on a draft tenancy
+      operationId: updateTenancy
+      tags: [Tenancies]
+      parameters:
+        - $ref: '#/components/parameters/TenancyId'
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTenancyRequest'
+      responses:
+        '200':
+          description: Updated tenancy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tenancy'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /tenancies/{tenancyId}/participants:
+    post:
+      summary: Add or invite a tenancy participant
+      operationId: addTenancyParticipant
+      tags: [Tenancies]
+      parameters:
+        - $ref: '#/components/parameters/TenancyId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddParticipantRequest'
+      responses:
+        '201':
+          description: Participant added or invitation created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TenancyParticipant'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /tenancies/{tenancyId}/activate:
+    post:
+      summary: Activate a tenancy and create its rent dues
+      operationId: activateTenancy
+      tags: [Tenancies]
+      parameters:
+        - $ref: '#/components/parameters/TenancyId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Activated tenancy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tenancy'
+        '422':
+          description: Activation requirements not met
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /tenancies/{tenancyId}/rent-dues:
+    get:
+      summary: List rent dues for a tenancy
+      operationId: listRentDues
+      tags: [Rent Dues]
+      parameters:
+        - $ref: '#/components/parameters/TenancyId'
+      responses:
+        '200':
+          description: Rent dues
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RentDue'
+
+  /tenancies/{tenancyId}/payment-intents:
+    post:
+      summary: Create a provider-backed rent payment intent
+      operationId: createPaymentIntent
+      tags: [Payments]
+      parameters:
+        - $ref: '#/components/parameters/TenancyId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePaymentIntentRequest'
+      responses:
+        '201':
+          description: Payment intent created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentIntent'
+        '422':
+          description: Invalid due or amount
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /payment-webhooks/{provider}:
+    post:
+      summary: Receive a payment-provider webhook
+      operationId: receivePaymentWebhook
+      tags: [Payments]
+      security: []
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '202':
+          description: Event accepted for idempotent processing
+        '400':
+          description: Invalid payload or signature
+        '409':
+          description: Duplicate event already processed
+
+  /tenancies/{tenancyId}/inspections:
+    post:
+      summary: Book an inspection for a tenancy
+      operationId: createInspectionBooking
+      tags: [Inspections]
+      parameters:
+        - $ref: '#/components/parameters/TenancyId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateInspectionRequest'
+      responses:
+        '201':
+          description: Inspection booking created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InspectionBooking'
+
+  /tenancies/{tenancyId}/timeline:
+    get:
+      summary: Get the auditable rental timeline
+      operationId: getTenancyTimeline
+      tags: [Tenancies]
+      parameters:
+        - $ref: '#/components/parameters/TenancyId'
+      responses:
+        '200':
+          description: Timeline events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TimelineEvent'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    TenancyId:
+      name: tenancyId
+      in: path
+      required: true
+      schema:
+        type: string
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    IfMatch:
+      name: If-Match
+      in: header
+      required: true
+      description: Current integer tenancy version for optimistic concurrency.
+      schema:
+        type: integer
+        minimum: 1
+
+  responses:
+    NotFound:
+      description: Resource not found or not visible
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Conflict:
+      description: State, uniqueness, idempotency, or version conflict
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+  schemas:
+    Money:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount:
+          type: string
+          pattern: '^\d+(\.\d{1,2})?$'
+          examples: ['25000.00']
+        currency:
+          type: string
+          enum: [INR]
+
+    CreateTenancyRequest:
+      type: object
+      required: [propertyId, startDate, endDate, monthlyRent, rentDueDay]
+      properties:
+        propertyId:
+          type: string
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        monthlyRent:
+          $ref: '#/components/schemas/Money'
+        securityDeposit:
+          $ref: '#/components/schemas/Money'
+        rentDueDay:
+          type: integer
+          minimum: 1
+          maximum: 28
+        noticePeriodDays:
+          type: integer
+          minimum: 0
+        lockInMonths:
+          type: integer
+          minimum: 0
+
+    UpdateTenancyRequest:
+      type: object
+      minProperties: 1
+      properties:
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        monthlyRent:
+          $ref: '#/components/schemas/Money'
+        securityDeposit:
+          $ref: '#/components/schemas/Money'
+        rentDueDay:
+          type: integer
+          minimum: 1
+          maximum: 28
+        noticePeriodDays:
+          type: integer
+          minimum: 0
+        lockInMonths:
+          type: integer
+          minimum: 0
+
+    AddParticipantRequest:
+      type: object
+      required: [role, isPrimary]
+      properties:
+        existingUserId:
+          type: string
+        invite:
+          type: object
+          required: [fullName]
+          properties:
+            fullName:
+              type: string
+            phoneE164:
+              type: string
+            email:
+              type: string
+              format: email
+        role:
+          type: string
+          enum: [LANDLORD, CO_LANDLORD, TENANT, CO_TENANT]
+        isPrimary:
+          type: boolean
+      oneOf:
+        - required: [existingUserId]
+        - required: [invite]
+
+    TenancyParticipant:
+      type: object
+      required: [id, userId, role, isPrimary, invitedAt]
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        role:
+          type: string
+          enum: [LANDLORD, CO_LANDLORD, TENANT, CO_TENANT]
+        isPrimary:
+          type: boolean
+        invitedAt:
+          type: string
+          format: date-time
+        acceptedAt:
+          type: [string, 'null']
+          format: date-time
+
+    Tenancy:
+      type: object
+      required: [id, propertyId, status, startDate, endDate, monthlyRent, securityDeposit, rentDueDay, version, participants]
+      properties:
+        id:
+          type: string
+        propertyId:
+          type: string
+        status:
+          type: string
+          enum: [DRAFT, PENDING_TENANT, ACTIVE, NOTICE_PERIOD, ENDED, CANCELLED]
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        monthlyRent:
+          $ref: '#/components/schemas/Money'
+        securityDeposit:
+          $ref: '#/components/schemas/Money'
+        rentDueDay:
+          type: integer
+        noticePeriodDays:
+          type: [integer, 'null']
+        lockInMonths:
+          type: [integer, 'null']
+        version:
+          type: integer
+        activatedAt:
+          type: [string, 'null']
+          format: date-time
+        participants:
+          type: array
+          items:
+            $ref: '#/components/schemas/TenancyParticipant'
+
+    RentDue:
+      type: object
+      required: [id, periodStart, periodEnd, dueDate, amount, paidAmount, status]
+      properties:
+        id:
+          type: string
+        periodStart:
+          type: string
+          format: date
+        periodEnd:
+          type: string
+          format: date
+        dueDate:
+          type: string
+          format: date
+        amount:
+          $ref: '#/components/schemas/Money'
+        paidAmount:
+          $ref: '#/components/schemas/Money'
+        status:
+          type: string
+          enum: [UPCOMING, DUE, PARTIALLY_PAID, PAID, OVERDUE, WAIVED, DISPUTED]
+
+    CreatePaymentIntentRequest:
+      type: object
+      required: [rentDueIds, provider]
+      properties:
+        rentDueIds:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
+        provider:
+          type: string
+        preferredMethod:
+          type: string
+          enum: [UPI, CARD, NETBANKING, BANK_TRANSFER, CREDIT_PARTNER]
+
+    PaymentIntent:
+      type: object
+      required: [id, status, amount, provider]
+      properties:
+        id:
+          type: string
+        provider:
+          type: string
+        status:
+          type: string
+          enum: [CREATED, PENDING, SUCCEEDED, FAILED, CANCELLED, EXPIRED]
+        amount:
+          $ref: '#/components/schemas/Money'
+        checkoutUrl:
+          type: [string, 'null']
+          format: uri
+        expiresAt:
+          type: [string, 'null']
+          format: date-time
+
+    CreateInspectionRequest:
+      type: object
+      required: [type]
+      properties:
+        type:
+          type: string
+          enum: [MOVE_IN, MOVE_OUT, PERIODIC, ISSUE_SPECIFIC]
+        preferredStart:
+          type: string
+          format: date-time
+        preferredEnd:
+          type: string
+          format: date-time
+        notes:
+          type: string
+          maxLength: 2000
+
+    InspectionBooking:
+      type: object
+      required: [id, tenancyId, type, status]
+      properties:
+        id:
+          type: string
+        tenancyId:
+          type: string
+        type:
+          type: string
+          enum: [MOVE_IN, MOVE_OUT, PERIODIC, ISSUE_SPECIFIC]
+        status:
+          type: string
+          enum: [REQUESTED, SCHEDULED, IN_PROGRESS, REPORT_PENDING, COMPLETED, CANCELLED]
+        scheduledStart:
+          type: [string, 'null']
+          format: date-time
+        scheduledEnd:
+          type: [string, 'null']
+          format: date-time
+
+    TimelineEvent:
+      type: object
+      required: [id, type, occurredAt]
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+        occurredAt:
+          type: string
+          format: date-time
+        actorUserId:
+          type: [string, 'null']
+        summary:
+          type: string
+        metadata:
+          type: object
+          additionalProperties: true
+
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        details:
+          type: object
+          additionalProperties: true
